@@ -23,7 +23,7 @@ func read(text string) string {
 }
 
 func readAmount() float64 {
-	amount, _ := strconv.ParseFloat(read("Quantity: "), 64) // не число → 0
+	amount, _ := strconv.ParseFloat(read("Quantity: "), 64)
 	return amount
 }
 
