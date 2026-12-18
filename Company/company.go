@@ -16,28 +16,33 @@ func (e FullTimeEmployee) GetDetails() string {
 }
 
 type PartTimeEmployee struct {
-	Name  string
-	Score float64
-	Hours float64
+	Name       string
+	HourlyRate float64
+	Hours      float64
 }
 
 func (e PartTimeEmployee) GetDetails() string {
-	return fmt.Sprintf("%s, part time, pay: %.2f", e.Name, e.Score*e.Hours)
+	return fmt.Sprintf("%s, part time, pay: %.2f", e.Name, e.HourlyRate*e.Hours)
 }
 
 type Company struct {
-	Employees map[uint32]Employee
+	Employees map[uint64]Employee
 }
 
-func (c *Company) AddEmployee(id uint32, e Employee) {
+func (c *Company) AddEmployee(id uint64, e Employee) {
 	if _, ok := c.Employees[id]; ok {
 		fmt.Println("This ID already exists")
 		return
 	}
 	c.Employees[id] = e
+	fmt.Println("Employee added")
 }
 
 func (c *Company) ListEmployees() {
+	if len(c.Employees) == 0 {
+		fmt.Println("No employees yet")
+		return
+	}
 	for id, e := range c.Employees {
 		fmt.Println(id, e.GetDetails())
 	}
