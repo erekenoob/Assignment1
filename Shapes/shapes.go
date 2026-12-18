@@ -1,44 +1,58 @@
-package shapes
+package library
 
-import "math"
+import "fmt"
 
-type Shape interface {
-	Area() float64
-	Perimeter() float64
+type Book struct {
+	ID         string
+	Title      string
+	Author     string
+	IsBorrowed bool
 }
 
-type Rectangle struct {
-	Width, Height float64
+type Library struct {
+	Books map[string]Book
 }
 
-func (r Rectangle) Area() float64      { return r.Width * r.Height }
-func (r Rectangle) Perimeter() float64 { return 2 * (r.Width + r.Height) }
-
-type Circle struct {
-	Radius float64
+func (l *Library) AddBook(book Book) {
+	if _, ok := l.Books[book.ID]; ok {
+		fmt.Println("This ID already exists")
+		return
+	}
+	l.Books[book.ID] = book
+	fmt.Println("Book added")
 }
 
-func (c Circle) Area() float64      { return math.Pi * c.Radius * c.Radius }
-func (c Circle) Perimeter() float64 { return 2 * math.Pi * c.Radius }
-
-type Square struct {
-	Side float64
+func (l *Library) BorrowBook(id string) {
+	book, ok := l.Books[id]
+	if !ok || book.IsBorrowed {
+		fmt.Println("Book is not available")
+		return
+	}
+	book.IsBorrowed = true
+	l.Books[id] = book
+	fmt.Println("Book borrowed")
 }
 
-func (s Square) Area() float64      { return s.Side * s.Side }
-func (s Square) Perimeter() float64 { return 4 * s.Side }
-
-type Triangle struct {
-	A, B, C float64
+func (l *Library) ReturnBook(id string) {
+	book, ok := l.Books[id]
+	if !ok || !book.IsBorrowed {
+		fmt.Println("Cannot return this book")
+		return
+	}
+	book.IsBorrowed = false
+	l.Books[id] = book
+	fmt.Println("Book returned")
 }
 
-func (t Triangle) IsValid() bool {
-	return t.A+t.B > t.C && t.A+t.C > t.B && t.B+t.C > t.A
-}
-
-func (t Triangle) Perimeter() float64 { return t.A + t.B + t.C }
-
-func (t Triangle) Area() float64 {
-	p := t.Perimeter() / 2
-	return math.Sqrt(p * (p - t.A) * (p - t.B) * (p - t.C))
+func (l *Library) ListAvailableBooks() {
+	found := false
+	for _, book := range l.Books {
+		if !book.IsBorrowed {
+			fmt.Println(book.ID, book.Title, book.Author)
+			found = true
+		}
+	}
+	if !found {
+		fmt.Println("No available books")
+	}
 }
