@@ -32,6 +32,10 @@ type Triangle struct {
 	A, B, C float64
 }
 
+func (t Triangle) IsValid() bool {
+	return t.A+t.B > t.C && t.A+t.C > t.B && t.B+t.C > t.A
+}
+
 func (t Triangle) Perimeter() float64 { return t.A + t.B + t.C }
 
 func (t Triangle) Area() float64 {
