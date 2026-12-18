@@ -5,26 +5,40 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
-	"github.com/erekenoob/Assignment1/Bank"
-	"github.com/erekenoob/Assignment1/Company"
-	"github.com/erekenoob/Assignment1/Library"
-	"github.com/erekenoob/Assignment1/Shapes"
+	bank "github.com/erekenoob/Assignment1/Bank"
+	company "github.com/erekenoob/Assignment1/Company"
+	library "github.com/erekenoob/Assignment1/Library"
+	shapes "github.com/erekenoob/Assignment1/Shapes"
 )
 
 var scanner = bufio.NewScanner(os.Stdin)
 var lib = library.Library{Books: make(map[string]library.Book)}
+var comp = company.Company{Employees: make(map[uint64]company.Employee)}
 var account = bank.BankAccount{}
+var shapeList []shapes.Shape
 
 func read(text string) string {
 	fmt.Print(text)
-	scanner.Scan()
-	return scanner.Text()
+	if !scanner.Scan() {
+		os.Exit(0)
+	}
+	return strings.TrimSpace(scanner.Text())
 }
 
-func readAmount() float64 {
-	amount, _ := strconv.ParseFloat(read("Quantity: "), 64)
-	return amount
+func readFloat(text string) float64 {
+	number, _ := strconv.ParseFloat(read(text), 64)
+	return number
+}
+
+func readID() (uint64, bool) {
+	id, err := strconv.ParseUint(read("ID: "), 10, 64)
+	if err != nil {
+		fmt.Println("ID must be a positive whole number")
+		return 0, false
+	}
+	return id, true
 }
 
 func libraryMenu() {
@@ -51,41 +65,108 @@ func libraryMenu() {
 	}
 }
 
-func showShapes() {
-	list := []shapes.Shape{
-		shapes.Rectangle{Width: 4, Height: 5},
-		shapes.Circle{Radius: 3},
-		shapes.Square{Side: 4},
-		shapes.Triangle{A: 3, B: 4, C: 5},
-	}
+func shapesMenu() {
+	for {
+		fmt.Println("\n1. Rectangle  2. Circle  3. Square  4. Triangle  5. Show all  0. Back")
 
-	for _, s := range list {
-		fmt.Printf("%T: area %.2f, perimeter %.2f\n", s, s.Area(), s.Perimeter())
+		switch read("Choose: ") {
+		case "1":
+			width := readFloat("Width: ")
+			height := readFloat("Height: ")
+			if width <= 0 || height <= 0 {
+				fmt.Println("Values must be positive")
+				continue
+			}
+			shapeList = append(shapeList, shapes.Rectangle{Width: width, Height: height})
+		case "2":
+			radius := readFloat("Radius: ")
+			if radius <= 0 {
+				fmt.Println("Value must be positive")
+				continue
+			}
+			shapeList = append(shapeList, shapes.Circle{Radius: radius})
+		case "3":
+			side := readFloat("Side: ")
+			if side <= 0 {
+				fmt.Println("Value must be positive")
+				continue
+			}
+			shapeList = append(shapeList, shapes.Square{Side: side})
+		case "4":
+			a := readFloat("Side A: ")
+			b := readFloat("Side B: ")
+			c := readFloat("Side C: ")
+			triangle := shapes.Triangle{A: a, B: b, C: c}
+			if a <= 0 || b <= 0 || c <= 0 || !triangle.IsValid() {
+				fmt.Println("These sides cannot form a triangle")
+				continue
+			}
+			shapeList = append(shapeList, triangle)
+		case "5":
+			if len(shapeList) == 0 {
+				fmt.Println("No shapes yet")
+			}
+			for _, s := range shapeList {
+				fmt.Printf("%T: area %.2f, perimeter %.2f\n", s, s.Area(), s.Perimeter())
+			}
+		case "0":
+			return
+		default:
+			fmt.Println("Wrong choice")
+		}
 	}
 }
 
-func showCompany() {
-	c := company.Company{Employees: make(map[uint32]company.Employee)}
+func companyMenu() {
+	for {
+		fmt.Println("\n1. Add full-time  2. Add part-time  3. List  0. Back")
 
-	c.AddEmployee(1, company.FullTimeEmployee{Name: "Yertore", Salary: 300000})
-	c.AddEmployee(2, company.PartTimeEmployee{Name: "Boks", Score: 2000, Hours: 80})
-
-	c.ListEmployees()
+		switch read("Choose: ") {
+		case "1":
+			id, ok := readID()
+			if !ok {
+				continue
+			}
+			name := read("Name: ")
+			salary := readFloat("Salary: ")
+			comp.AddEmployee(id, company.FullTimeEmployee{Name: name, Salary: salary})
+		case "2":
+			id, ok := readID()
+			if !ok {
+				continue
+			}
+			name := read("Name: ")
+			rate := readFloat("Hourly rate: ")
+			hours := readFloat("Hours: ")
+			comp.AddEmployee(id, company.PartTimeEmployee{Name: name, HourlyRate: rate, Hours: hours})
+		case "3":
+			comp.ListEmployees()
+		case "0":
+			return
+		default:
+			fmt.Println("Wrong choice")
+		}
+	}
 }
 
 func bankMenu() {
 	for {
-		fmt.Println("\n1. Deposit  2. Withdraw  3. Balance  4. Test transactions  0. Back")
+		fmt.Println("\n1. Deposit  2. Withdraw  3. Balance  4. Transactions  0. Back")
 
 		switch read("Choose: ") {
 		case "1":
-			account.Deposit(readAmount())
+			account.Deposit(readFloat("Quantity: "))
 		case "2":
-			account.Withdraw(readAmount())
+			account.Withdraw(readFloat("Quantity: "))
 		case "3":
 			fmt.Printf("Balance: %.2f\n", account.GetBalance())
 		case "4":
-			account.ProcessTransactions([]float64{1000, -300, 500})
+			count, _ := strconv.Atoi(read("How many transactions: "))
+			var list []float64
+			for i := 1; i <= count; i++ {
+				list = append(list, readFloat("Transaction "+strconv.Itoa(i)+" (+ deposit, - withdraw): "))
+			}
+			account.ProcessTransactions(list)
 		case "0":
 			return
 		default:
@@ -102,9 +183,9 @@ func main() {
 		case "1":
 			libraryMenu()
 		case "2":
-			showShapes()
+			shapesMenu()
 		case "3":
-			showCompany()
+			companyMenu()
 		case "4":
 			bankMenu()
 		case "0":
